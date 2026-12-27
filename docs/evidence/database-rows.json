@@ -1,0 +1,62 @@
+{
+  "postgres": 170010,
+  "constraint": {
+    "conname": "no_active_equipment_overlap",
+    "definition": "EXCLUDE USING gist (equipment_id WITH =, tstzrange(starts_at, ends_at, '[)'::text) WITH &&) WHERE ((cancelled_at IS NULL))"
+  },
+  "twoTerminalsBeforeCancellation": [
+    {
+      "request_key": "lab-two-terminals-b",
+      "equipment_id": 1,
+      "borrower_id": 2,
+      "reference": "2c292c23-95f5-4b2c-88bb-edf1df4a4c09",
+      "starts_at": "2030-04-08 04:00:00+00:00",
+      "ends_at": "2030-04-08 05:00:00+00:00",
+      "cancelled_at": null,
+      "events": [
+        "CREATED"
+      ]
+    }
+  ],
+  "powerShellDemoAfterCleanup": [
+    {
+      "request_key": "lab-verified-a",
+      "equipment_id": 1,
+      "borrower_id": 1,
+      "reference": "a4d8d3c6-9388-4707-a233-30540bfb66c1",
+      "starts_at": "2030-04-08 03:30:00+00:00",
+      "ends_at": "2030-04-08 04:30:00+00:00",
+      "cancelled_at": "2030-04-08 03:00:00+00:00",
+      "events": [
+        "CREATED",
+        "CANCELLED"
+      ]
+    },
+    {
+      "request_key": "lab-verified-b",
+      "equipment_id": 1,
+      "borrower_id": 2,
+      "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+      "starts_at": "2030-04-08 04:00:00+00:00",
+      "ends_at": "2030-04-08 05:00:00+00:00",
+      "cancelled_at": "2030-04-08 03:00:00+00:00",
+      "events": [
+        "CREATED",
+        "CANCELLED"
+      ]
+    },
+    {
+      "request_key": "lab-verified-same",
+      "equipment_id": 3,
+      "borrower_id": 1,
+      "reference": "15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+      "starts_at": "2030-04-08 03:30:00+00:00",
+      "ends_at": "2030-04-08 04:30:00+00:00",
+      "cancelled_at": "2030-04-08 03:00:00+00:00",
+      "events": [
+        "CREATED",
+        "CANCELLED"
+      ]
+    }
+  ]
+}

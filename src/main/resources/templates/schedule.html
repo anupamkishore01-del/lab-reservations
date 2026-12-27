@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Daily schedule · Campus Lab</title>
+  <link rel="stylesheet" th:href="@{/lab.css}">
+  <script defer th:src="@{/lab.js}"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to schedule</a>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Campus<span>Lab</span></a>
+    <nav aria-label="Main navigation"><a class="current" href="#schedule">Schedule</a><a href="#reservations">My reservations</a></nav>
+  </div>
+</header>
+<main class="shell" id="main">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-content">
+      <div class="hero-kicker"><span></span> ELECTRONICS LAB</div>
+      <h1 id="page-title">Reserve a bench.</h1>
+      <p>Find a time for hands-on work with soldering stations and oscilloscopes.</p>
+    </div>
+    <div class="hero-clock">
+      <div class="clock-icon" aria-hidden="true"></div>
+      <div><strong th:text="${hours == null ? 'Closed' : hours.opens + ' – ' + hours.closes}">09:00 – 17:00</strong>
+      <span>Lab hours · Asia/Kolkata</span></div>
+    </div>
+  </section>
+  <div class="workspace">
+    <section id="schedule" class="panel schedule" aria-labelledby="schedule-title">
+      <div class="panel-heading">
+        <div><h2 id="schedule-title">Daily schedule</h2><p th:text="${dayLabel}">Monday, April 8, 2030</p></div>
+        <div class="day-nav" aria-label="Change day">
+          <a aria-label="Previous day" th:href="@{/(date=${day.minusDays(1)},borrower=${selectedBorrower})}">‹</a>
+          <a th:href="@{/(date=${today},borrower=${selectedBorrower})}">Today</a>
+          <a aria-label="Next day" th:href="@{/(date=${day.plusDays(1)},borrower=${selectedBorrower})}">›</a>
+        </div>
+      </div>
+      <form method="get" th:action="@{/}" class="date-form" data-pending>
+        <input type="hidden" name="borrower" th:value="${selectedBorrower}">
+        <label for="schedule-date">Jump to date</label>
+        <input id="schedule-date" type="date" name="date" th:value="${day}" required>
+        <button class="subtle" type="submit" data-busy="Loading…">Go</button>
+      </form>
+      <p class="empty" th:if="${hours == null}">The lab is closed on this date. Choose another day to reserve equipment.</p>
+      <p class="empty" th:if="${hours != null and #lists.isEmpty(gear)}">No equipment is listed for the lab.</p>
+      <div class="timeline" th:if="${hours != null and !#lists.isEmpty(gear)}">
+        <div class="timeline-head"><span>Equipment</span><div class="ticks"><span th:each="tick : ${ticks}" th:text="${tick}"></span></div></div>
+        <div class="lane" th:each="row : ${rows}">
+          <div class="equipment-name">
+            <span class="equipment-icon" th:classappend="${row.equipment.category == 'OSCILLOSCOPE' ? 'scope' : 'solder'}" aria-hidden="true"></span>
+            <div><strong th:text="${row.equipment.name}"></strong><small th:text="${row.equipment.assetTag + ' · ' + row.equipment.bench}"></small></div>
+          </div>
+          <div class="rail" aria-hidden="true">
+            <span th:each="segment : ${row.segments}" class="segment" th:classappend="${segment.maintenance ? 'maintenance' : 'reserved'}"
+              th:style="${segment.style}" th:title="${segment.label}"></span>
+          </div>
+          <details class="slot-details" th:unless="${#lists.isEmpty(row.segments)}">
+            <summary>Blocked times</summary>
+            <ul><li th:each="segment : ${row.segments}" th:text="${segment.label}"></li></ul>
+          </details>
+          <span class="sr-only" th:if="${#lists.isEmpty(row.segments)}">No blocked times</span>
+        </div>
+        <div class="legend"><span><i class="available"></i>Available</span><span><i class="reserved"></i>Reserved</span><span><i class="maintenance"></i>Maintenance</span></div>
+      </div>
+    </section>
+    <section id="booking" class="panel booking" aria-labelledby="booking-title">
+      <div class="booking-heading"><span class="booking-icon" aria-hidden="true">+</span><div><h2 id="booking-title">New reservation</h2><p>Choose your equipment and time.</p></div></div>
+      <p class="alert error" role="alert" th:if="${formError}" th:text="${formError}"></p>
+      <form th:if="${hours != null and !#lists.isEmpty(gear) and !#lists.isEmpty(borrowers)}"
+            th:action="@{/schedule/bookings#booking}" method="post" class="booking-form" data-pending>
+        <input type="hidden" name="date" th:value="${day}">
+        <input type="hidden" name="key" th:value="${key}">
+        <label for="borrower">Demo borrower</label>
+        <select id="borrower" name="borrower" required>
+          <option th:each="person : ${borrowers}" th:value="${person.id}" th:selected="${person.id == selectedBorrower}" th:text="${person.name}"></option>
+        </select>
+        <label for="equipment">Equipment</label>
+        <select id="equipment" name="equipmentId" required aria-describedby="slot-rules">
+          <option value="" disabled th:selected="${equipmentId == null}">Select equipment</option>
+          <option th:each="item : ${gear}" th:value="${item.id}" th:selected="${equipmentId == item.id}"
+                  th:text="${item.name + ' · ' + item.assetTag}"></option>
+        </select>
+        <div class="time-fields">
+          <label>Start time<input id="start" type="time" name="start" step="900" required th:value="${start}"></label>
+          <label>End time<input id="end" type="time" name="end" step="900" required th:value="${end}"></label>
+        </div>
+        <p id="slot-rules" class="rules"><span class="info-icon" aria-hidden="true">i</span><span>15-minute increments. Up to 2 hours per booking.<span class="equipment-rule" th:each="limit : ${equipmentLimits}" th:text="${limit + ' maximum'}"></span></span></p>
+        <button class="primary" type="submit" data-busy="Reserving…">Reserve equipment <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="empty" th:if="${hours == null or #lists.isEmpty(gear) or #lists.isEmpty(borrowers)}">Reservations are unavailable for this day.</p>
+    </section>
+    <section id="reservations" class="panel reservations" aria-labelledby="reservations-title">
+      <div class="panel-heading"><div><h2 id="reservations-title">My reservations</h2><p>Bookings for the selected day and borrower.</p></div>
+        <form method="get" th:action="@{/}" class="view-form" data-pending>
+          <input type="hidden" name="date" th:value="${day}">
+          <label class="sr-only" for="view-borrower">View reservations for</label>
+          <select id="view-borrower" name="borrower" th:disabled="${#lists.isEmpty(borrowers)}">
+            <option th:each="person : ${borrowers}" th:value="${person.id}" th:selected="${person.id == selectedBorrower}" th:text="${person.name}"></option>
+          </select>
+          <button class="subtle" type="submit" data-busy="Loading…">View</button>
+        </form></div>
+      <div class="alert success" role="status" th:if="${confirmation}">Reservation confirmed. Reference <strong th:text="${confirmation}"></strong></div>
+      <div class="alert success" role="status" th:if="${cancelled}">Reservation cancelled. The time is available again.</div>
+      <div class="empty booking-empty" th:if="${#lists.isEmpty(reservations)}"><span aria-hidden="true">⌑</span><div><strong>No reservations for this day</strong><p>Your reservations will appear here once confirmed.</p></div></div>
+      <article class="reservation" th:each="row : ${reservations}">
+        <div><strong th:text="${row.equipment.name}"></strong><p th:text="${row.start + '–' + row.end + ' · ' + row.equipment.assetTag}"></p>
+          <small th:text="${row.booking.receipt.reference}"></small></div>
+        <span class="status" th:classappend="${row.booking.status == 'CANCELLED' ? 'cancelled' : ''}" th:text="${row.booking.status == 'CANCELLED' ? 'Cancelled' : 'Confirmed'}"></span>
+        <form th:if="${row.booking.status == 'ACTIVE'}" method="post" th:action="@{/schedule/cancel#reservations}" data-pending>
+          <input type="hidden" name="date" th:value="${day}">
+          <input type="hidden" name="borrower" th:value="${selectedBorrower}">
+          <input type="hidden" name="reference" th:value="${row.booking.receipt.reference}">
+          <button class="subtle danger" type="submit" data-busy="Cancelling…" th:aria-label="${'Cancel ' + row.equipment.name + ' at ' + row.start}">Cancel</button>
+        </form>
+      </article>
+    </section>
+  </div>
+  <footer><span>Campus Lab Reservations</span><a th:href="@{/api/equipment}">Equipment API <span aria-hidden="true">↗</span></a></footer>
+</main>
+</body>
+</html>

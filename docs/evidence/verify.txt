@@ -1,0 +1,10 @@
+[INFO] Spotless.Java is keeping 10 files clean - 1 were changed to be clean, 0 were already clean, 9 were skipped because caching determined they were already clean
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.131 s -- in edu.campus.lab.booking.BookingRulesTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+2026-12-26T02:51:24.591+05:30  INFO 7876 --- [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:55432/lab_test?currentSchema=lab_it_e6622225b16e40289c1f360408cd0c6d,public (PostgreSQL 17.10)
+2026-12-26T02:51:24.730+05:30  INFO 7876 --- [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "lab_it_e6622225b16e40289c1f360408cd0c6d": null
+2026-12-26T02:51:24.878+05:30  INFO 7876 --- [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 2 migrations to schema "lab_it_e6622225b16e40289c1f360408cd0c6d", now at version v2 (execution time 00:00.103s)
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.168 s -- in edu.campus.lab.booking.BookingIT
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Spotless.Java is keeping 10 files clean - 0 needs changes to be clean, 10 were already clean, 0 were skipped because caching determined they were already clean
+[INFO] BUILD SUCCESS

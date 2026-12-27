@@ -1,0 +1,278 @@
+{
+  "runId": "lab-verified",
+  "date": "2030-04-08",
+  "baseUrl": "http://127.0.0.1:18080",
+  "responses": [
+    {
+      "label": "Availability before",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "equipment": {
+          "id": 1,
+          "assetTag": "SOL-01",
+          "name": "Soldering station 01",
+          "category": "SOLDERING",
+          "bench": "Bench A1"
+        },
+        "date": "2030-04-08",
+        "timeZone": "Asia/Kolkata",
+        "openingHours": {
+          "opens": "09:00:00",
+          "closes": "17:00:00"
+        },
+        "gridMinutes": 15,
+        "maxMinutes": 120,
+        "blocked": []
+      }
+    },
+    {
+      "label": "Overlap A",
+      "status": 409,
+      "contentType": "application/problem+json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "type": "urn:campus-lab:problem:slot-conflict",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "That equipment is already booked or out of service during part of the requested time. Choose another slot.",
+        "instance": "/api/bookings",
+        "code": "slot-conflict"
+      }
+    },
+    {
+      "label": "Overlap B",
+      "status": 201,
+      "contentType": "application/json",
+      "location": "/api/bookings/bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+      "idempotencyReplayed": false,
+      "body": {
+        "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+        "borrowerId": 2,
+        "equipmentId": 1,
+        "startsAt": "2030-04-08T04:00:00Z",
+        "endsAt": "2030-04-08T05:00:00Z",
+        "createdAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Winner retry",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "/api/bookings/bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+      "idempotencyReplayed": true,
+      "body": {
+        "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+        "borrowerId": 2,
+        "equipmentId": 1,
+        "startsAt": "2030-04-08T04:00:00Z",
+        "endsAt": "2030-04-08T05:00:00Z",
+        "createdAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Changed key payload",
+      "status": 409,
+      "contentType": "application/problem+json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "type": "urn:campus-lab:problem:idempotency-conflict",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "This Idempotency-Key already belongs to a different request for this borrower.",
+        "instance": "/api/bookings",
+        "code": "idempotency-conflict"
+      }
+    },
+    {
+      "label": "Availability after",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "equipment": {
+          "id": 1,
+          "assetTag": "SOL-01",
+          "name": "Soldering station 01",
+          "category": "SOLDERING",
+          "bench": "Bench A1"
+        },
+        "date": "2030-04-08",
+        "timeZone": "Asia/Kolkata",
+        "openingHours": {
+          "opens": "09:00:00",
+          "closes": "17:00:00"
+        },
+        "gridMinutes": 15,
+        "maxMinutes": 120,
+        "blocked": [
+          {
+            "kind": "BOOKING",
+            "startsAt": "2030-04-08T04:00:00Z",
+            "endsAt": "2030-04-08T05:00:00Z",
+            "reason": null
+          }
+        ]
+      }
+    },
+    {
+      "label": "Same key A",
+      "status": 201,
+      "contentType": "application/json",
+      "location": "/api/bookings/15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+      "idempotencyReplayed": false,
+      "body": {
+        "reference": "15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+        "borrowerId": 1,
+        "equipmentId": 3,
+        "startsAt": "2030-04-08T03:30:00Z",
+        "endsAt": "2030-04-08T04:30:00Z",
+        "createdAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Same key B",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "/api/bookings/15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+      "idempotencyReplayed": true,
+      "body": {
+        "reference": "15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+        "borrowerId": 1,
+        "equipmentId": 3,
+        "startsAt": "2030-04-08T03:30:00Z",
+        "endsAt": "2030-04-08T04:30:00Z",
+        "createdAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Winner cancellation",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "receipt": {
+          "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+          "borrowerId": 2,
+          "equipmentId": 1,
+          "startsAt": "2030-04-08T04:00:00Z",
+          "endsAt": "2030-04-08T05:00:00Z",
+          "createdAt": "2030-04-08T03:00:00Z"
+        },
+        "status": "CANCELLED",
+        "cancelledAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Winner history",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "booking": {
+          "receipt": {
+            "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+            "borrowerId": 2,
+            "equipmentId": 1,
+            "startsAt": "2030-04-08T04:00:00Z",
+            "endsAt": "2030-04-08T05:00:00Z",
+            "createdAt": "2030-04-08T03:00:00Z"
+          },
+          "status": "CANCELLED",
+          "cancelledAt": "2030-04-08T03:00:00Z"
+        },
+        "events": [
+          {
+            "sequence": 1,
+            "type": "CREATED",
+            "occurredAt": "2030-04-08T03:00:00Z"
+          },
+          {
+            "sequence": 3,
+            "type": "CANCELLED",
+            "occurredAt": "2030-04-08T03:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "label": "Loser retries after release",
+      "status": 201,
+      "contentType": "application/json",
+      "location": "/api/bookings/a4d8d3c6-9388-4707-a233-30540bfb66c1",
+      "idempotencyReplayed": false,
+      "body": {
+        "reference": "a4d8d3c6-9388-4707-a233-30540bfb66c1",
+        "borrowerId": 1,
+        "equipmentId": 1,
+        "startsAt": "2030-04-08T03:30:00Z",
+        "endsAt": "2030-04-08T04:30:00Z",
+        "createdAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Cleanup cancellation",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "receipt": {
+          "reference": "bb7b5f58-7e0f-4cdf-9a8b-b62318d58f8a",
+          "borrowerId": 2,
+          "equipmentId": 1,
+          "startsAt": "2030-04-08T04:00:00Z",
+          "endsAt": "2030-04-08T05:00:00Z",
+          "createdAt": "2030-04-08T03:00:00Z"
+        },
+        "status": "CANCELLED",
+        "cancelledAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Cleanup cancellation",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "receipt": {
+          "reference": "15c327e3-3eac-4a24-9d5a-6496d81f2d83",
+          "borrowerId": 1,
+          "equipmentId": 3,
+          "startsAt": "2030-04-08T03:30:00Z",
+          "endsAt": "2030-04-08T04:30:00Z",
+          "createdAt": "2030-04-08T03:00:00Z"
+        },
+        "status": "CANCELLED",
+        "cancelledAt": "2030-04-08T03:00:00Z"
+      }
+    },
+    {
+      "label": "Cleanup cancellation",
+      "status": 200,
+      "contentType": "application/json",
+      "location": "",
+      "idempotencyReplayed": false,
+      "body": {
+        "receipt": {
+          "reference": "a4d8d3c6-9388-4707-a233-30540bfb66c1",
+          "borrowerId": 1,
+          "equipmentId": 1,
+          "startsAt": "2030-04-08T03:30:00Z",
+          "endsAt": "2030-04-08T04:30:00Z",
+          "createdAt": "2030-04-08T03:00:00Z"
+        },
+        "status": "CANCELLED",
+        "cancelledAt": "2030-04-08T03:00:00Z"
+      }
+    }
+  ]
+}

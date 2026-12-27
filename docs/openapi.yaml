@@ -1,0 +1,276 @@
+openapi: 3.1.0
+info:
+  title: Campus Lab Reservations
+  version: 1.0.0
+  description: Loopback demo API. Borrower selection assumes a trusted local operator.
+servers:
+  - url: http://127.0.0.1:8080
+security: []
+paths:
+  /api/equipment:
+    get:
+      operationId: listEquipment
+      summary: List lab equipment
+      responses:
+        '200':
+          description: Equipment ordered by ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Equipment' }
+        '500': { $ref: '#/components/responses/DatabaseError' }
+  /api/equipment/{equipmentId}/availability:
+    parameters:
+      - name: equipmentId
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+      - name: date
+        in: query
+        required: true
+        description: Calendar date in Asia/Kolkata
+        schema: { type: string, format: date }
+        example: '2030-04-08'
+    get:
+      operationId: getAvailability
+      summary: Look up equipment availability on a lab day
+      responses:
+        '200':
+          description: Opening hours and active blocks. Availability may change before an insert.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/DatabaseError' }
+  /api/bookings:
+    post:
+      operationId: createBooking
+      summary: Reserve equipment for a borrower
+      parameters:
+        - $ref: '#/components/parameters/Borrower'
+        - name: Idempotency-Key
+          in: header
+          description: Scoped to the borrower. A committed key replays the original receipt when the equipment and UTC instants match.
+          schema: { type: string, pattern: '^[!-~]{1,100}$' }
+          example: bench-session-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBooking' }
+            example:
+              equipmentId: 1
+              startsAt: '2030-04-08T09:00:00+05:30'
+              endsAt: '2030-04-08T10:00:00+05:30'
+      responses:
+        '201':
+          description: Reservation and audit event created
+          headers:
+            Location: { $ref: '#/components/headers/BookingLocation' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Receipt' }
+        '200':
+          description: Original receipt returned for the same key and canonical request
+          headers:
+            Location: { $ref: '#/components/headers/BookingLocation' }
+            Idempotency-Replayed:
+              schema: { type: string, const: 'true' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Receipt' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Active overlapping slot or key reuse with changed data
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                overlap:
+                  value:
+                    type: 'urn:campus-lab:problem:slot-conflict'
+                    title: Conflict
+                    status: 409
+                    detail: That equipment is already booked or out of service during part of the requested time. Choose another slot.
+                    instance: /api/bookings
+                    code: slot-conflict
+                changedKey:
+                  value:
+                    type: 'urn:campus-lab:problem:idempotency-conflict'
+                    title: Conflict
+                    status: 409
+                    detail: This Idempotency-Key already belongs to a different request for this borrower.
+                    instance: /api/bookings
+                    code: idempotency-conflict
+        '500': { $ref: '#/components/responses/DatabaseError' }
+  /api/bookings/{reference}:
+    parameters:
+      - $ref: '#/components/parameters/Borrower'
+      - $ref: '#/components/parameters/Reference'
+    get:
+      operationId: getBooking
+      summary: Read a reservation and its current status
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/DatabaseError' }
+    delete:
+      operationId: cancelBooking
+      summary: Cancel a reservation and release the equipment
+      responses:
+        '200': { $ref: '#/components/responses/Booking' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/DatabaseError' }
+  /api/bookings/{reference}/history:
+    parameters:
+      - $ref: '#/components/parameters/Borrower'
+      - $ref: '#/components/parameters/Reference'
+    get:
+      operationId: getBookingHistory
+      summary: List ordered reservation events
+      responses:
+        '200':
+          description: Current booking and its events in database sequence order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [booking, events]
+                properties:
+                  booking: { $ref: '#/components/schemas/Booking' }
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/Event' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/DatabaseError' }
+components:
+  parameters:
+    Borrower:
+      name: X-Borrower-Id
+      in: header
+      required: true
+      description: ID of a seeded demo borrower
+      schema: { type: integer, format: int64 }
+      example: 1
+    Reference:
+      name: reference
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  headers:
+    BookingLocation:
+      schema: { type: string, format: uri-reference }
+      description: URL path for the booking
+  responses:
+    Booking:
+      description: Booking and current status
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Booking' }
+    BadRequest:
+      description: Bad input or booking rule violation
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Equipment, borrower or borrower-scoped booking could not be found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    DatabaseError:
+      description: The database could not complete the request
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Equipment:
+      type: object
+      required: [id, assetTag, name, category, bench]
+      properties:
+        id: { type: integer, format: int64 }
+        assetTag: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [SOLDERING, OSCILLOSCOPE] }
+        bench: { type: string }
+    CreateBooking:
+      type: object
+      additionalProperties: false
+      required: [equipmentId, startsAt, endsAt]
+      properties:
+        equipmentId: { type: integer, format: int64, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    Receipt:
+      type: object
+      required: [reference, borrowerId, equipmentId, startsAt, endsAt, createdAt]
+      properties:
+        reference: { type: string, format: uuid }
+        borrowerId: { type: integer, format: int64 }
+        equipmentId: { type: integer, format: int64 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    Booking:
+      type: object
+      required: [receipt, status, cancelledAt]
+      properties:
+        receipt: { $ref: '#/components/schemas/Receipt' }
+        status: { type: string, enum: [ACTIVE, CANCELLED] }
+        cancelledAt:
+          type: [string, 'null']
+          format: date-time
+    Event:
+      type: object
+      required: [sequence, type, occurredAt]
+      properties:
+        sequence: { type: integer, format: int64 }
+        type: { type: string, enum: [CREATED, CANCELLED] }
+        occurredAt: { type: string, format: date-time }
+    Hours:
+      type: object
+      required: [opens, closes]
+      properties:
+        opens: { type: string, example: '09:00:00' }
+        closes: { type: string, example: '17:00:00' }
+    Block:
+      type: object
+      required: [kind, startsAt, endsAt, reason]
+      properties:
+        kind: { type: string, enum: [BOOKING, MAINTENANCE] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        reason: { type: [string, 'null'] }
+    Availability:
+      type: object
+      required: [equipment, date, timeZone, openingHours, gridMinutes, maxMinutes, blocked]
+      properties:
+        equipment: { $ref: '#/components/schemas/Equipment' }
+        date: { type: string, format: date }
+        timeZone: { type: string, const: Asia/Kolkata }
+        openingHours:
+          anyOf:
+            - $ref: '#/components/schemas/Hours'
+            - type: 'null'
+        gridMinutes: { type: integer, const: 15 }
+        maxMinutes: { type: integer, enum: [60, 120] }
+        blocked:
+          type: array
+          items: { $ref: '#/components/schemas/Block' }
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code:
+          type: string
+          enum: [invalid-request, equipment-not-found, booking-not-found, borrower-not-found, slot-conflict, idempotency-conflict, database-error]

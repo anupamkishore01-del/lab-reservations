@@ -1,0 +1,5 @@
+validating lab-reservations\docs\openapi.yaml...
+lab-reservations\docs\openapi.yaml: validated in 67ms
+
+Woohoo! Your API description is valid. 🎉
+

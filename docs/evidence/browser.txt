@@ -1,0 +1,19 @@
+Microsoft Edge through Playwright CLI at http://127.0.0.1:18080/
+
+PASS daily schedule returns HTTP 200
+PASS borrower with no reservations sees the empty state
+PASS maintenance positions and widths match the blocked intervals
+PASS first keyboard stop is the skip link
+PASS Sunday shows the closed-day state
+PASS closed day hides the booking form
+PASS maintenance conflict returns HTTP 409
+PASS conflict tells the borrower how to recover
+PASS conflict retains the submitted time
+PASS submission shows a pending state before navigation
+PASS keyboard submit redirects to the correct lab day
+PASS confirmation provides a UUID reference
+PASS cancellation confirms release and retains the reservation row
+PASS 390 px layout fits without horizontal page scrolling
+PASS 320 px layout fits without horizontal page scrolling
+PASS real PostgreSQL outage returned HTTP 503 with a visible explanation and Reload schedule link
+PASS schedule recovered after PostgreSQL restarted (HTTP 200)

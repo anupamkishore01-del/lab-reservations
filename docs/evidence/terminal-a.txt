@@ -1,0 +1,17 @@
+Lane A ready. Start lane B with the same RunId within 90 seconds.
+Terminal A               HTTP 409  
+{
+  "label": "Terminal A",
+  "status": 409,
+  "contentType": "application/problem+json",
+  "location": "",
+  "idempotencyReplayed": false,
+  "body": {
+    "type": "urn:campus-lab:problem:slot-conflict",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "That equipment is already booked or out of service during part of the requested time. Choose another slot.",
+    "instance": "/api/bookings",
+    "code": "slot-conflict"
+  }
+}

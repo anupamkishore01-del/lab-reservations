@@ -1,0 +1,19 @@
+server:
+  address: 127.0.0.1
+  port: ${LAB_HTTP_PORT:8080}
+  servlet:
+    session:
+      tracking-modes: cookie
+spring:
+  datasource:
+    url: ${LAB_DB_URL:jdbc:postgresql://127.0.0.1:5432/lab}
+    username: ${LAB_DB_USER:lab}
+    password: ${LAB_DB_PASSWORD:}
+    hikari:
+      connection-timeout: 3000
+      connection-init-sql: SET TIME ZONE 'UTC'
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+lab:
+  fixed-now: ${LAB_FIXED_NOW:}
