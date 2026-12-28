@@ -2,8 +2,6 @@ package edu.campus.lab.booking;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,12 +24,14 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class BookingIT {
     private static final String SCHEMA = "lab_it_" + UUID.randomUUID().toString().replace("-", "");
-    private static PostgreSQLContainer<?> postgres;
+    private static PostgreSQLContainer postgres;
     private final HttpClient client =
             HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
     @Autowired private JdbcClient db;
@@ -44,7 +44,7 @@ class BookingIT {
         String user = System.getenv().getOrDefault("LAB_TEST_USER", "postgres");
         String password = System.getenv().getOrDefault("LAB_TEST_PASSWORD", "");
         if (url == null || url.isBlank()) {
-            postgres = new PostgreSQLContainer<>("postgres:17.10");
+            postgres = new PostgreSQLContainer("postgres:17.10");
             postgres.start();
             url = postgres.getJdbcUrl();
             user = postgres.getUsername();
